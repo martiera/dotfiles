@@ -18,9 +18,13 @@ check "approved code passes" 0 commit -m c
 
 echo r1 >> "$r/a.ts"; $g add a.ts
 drive_finish "$r" - a.ts
+check "finish() does not write review-log.md" 0 test ! -e "$r/review-log.md"
 check "an approval through finish() lets the commit pass" 0 commit -m real
 echo r2 >> "$r/a.ts"
+mkdir -p "$r/docs"
 drive_finish "$r" a.ts a.ts; $g add a.ts
+check "finish() does not write docs/review-log.md" 0 test ! -e "$r/docs/review-log.md"
+rmdir "$r/docs"
 check "a file edited after the review request is not approved" 1 commit -m late
 $g reset -q; $g checkout -q a.ts
 echo r3 >> "$r/a.ts"; echo r3 >> "$r/b.ts"

@@ -66,10 +66,6 @@ or the template to update every repo you pass.
 - `claude/hooks/guard-bash.sh`: Claude Code PreToolUse(Bash) adapter around the guard core.
 - `claude/settings.hooks.json`: the Bash guard entry merged into a repo's settings.
 - `templates/AGENTS.loop-rules.md`: loop rules: review before committing code; advisor after two failed fixes; cheap checks first; tight review scope; one batched fix per review round; keep bulk output out of context; call the advisor early.
-- review log (per repo, `docs/review-log.md`, or `review-log.md` when the repo has no `docs/`;
-  written by `herdr-review`): one entry per verdict (round,
-  approved/needed, branch@commit, task, findings). Read it every 10-15 reviews and turn
-  recurring findings into a rule, lint check or test.
 - `git-hooks/pre-commit`: gate installed into each clone's hooks directory. It runs
   `herdr-review --check-staged`, which passes only when every staged code file's content
   was approved (or skipped) in `<git dir>/herdr-review.files` (written by an approval or by `herdr-review --skip`), so committing a reviewed

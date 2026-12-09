@@ -34,8 +34,6 @@ or from a pane that has a review request open exits 1 without side effects.
 The tester is found by its agent name first, then by its tab tag, so one
 developer tab keeps one tester. When that tester is busy with an earlier
 request, the new request waits for it (within --timeout) instead of failing.
-Every valid verdict is also appended to docs/review-log.md (review-log.md when the repo
-has no docs/ directory) so recurring findings can be turned into rules later.
 An approval (and --skip) also records the reviewed (path, content id) pairs in
 <git dir>/herdr-review.files; --check-staged (the pre-commit gate) passes only when every
 staged code file's staged content is in that list (merges, docs and ignored files pass).
@@ -165,39 +163,6 @@ def in_scope(path, scope):
         if path == t or path.startswith(t.rstrip("/") + "/"):
             return True
     return False
-
-
-LOG_MAX = 4000  # characters of findings kept per log entry
-
-
-def task_line(summary):
-    for line in summary.splitlines():
-        m = re.match(r"^\s*Task\s*:\s*(.+)", line, re.I)
-        if m:
-            return m.group(1).strip()[:200]
-    return ""
-
-
-def log_verdict(repo, n, kind, task, text):
-    """Append a verdict to the repo's review log so recurring findings can be spotted later.
-    docs/review-log.md when the repo has a docs/ directory, else review-log.md."""
-    path = Path(repo) / ("docs" if (Path(repo) / "docs").is_dir() else "") / "review-log.md"
-    head = run("git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.strip()
-    sha = run("git", "-C", repo, "rev-parse", "--short", "HEAD", check=False).stdout.strip()
-    body = "\n".join(text.splitlines()[1:]).strip()
-    if len(body) > LOG_MAX:
-        body = body[:LOG_MAX].rstrip() + "\n[truncated]"
-    entry = f"## {time.strftime('%Y-%m-%d %H:%M')} · round {n} · {kind} · {head}@{sha}\n"
-    if task:
-        entry += f"Task: {task}\n"
-    if body:
-        entry += "\n" + body + "\n"
-    first = not path.exists()
-    with open(path, "a") as fh:
-        if first:
-            fh.write("# Review log\n\nAppended by `herdr-review` after every verdict. Read it for "
-                     "findings that recur; turn those into a rule, lint check or test.\n\n")
-        fh.write(entry + "\n")
 
 
 def blob_now(repo, path):
@@ -422,12 +387,6 @@ def finish(st, n, mx, label, pane, p=None):
         info = json.loads(pending.read_text()) if pending.exists() else {}
     except Exception:
         info = {}
-    if info.get("repo") and first.startswith(("changes: approved", "changes: needed")):
-        try:
-            log_verdict(info["repo"], n, "approved" if "approved" in first else "needed",
-                        info.get("task", ""), text)
-        except Exception:
-            pass  # the log is a convenience; never fail a review over it
     if first.startswith("changes: approved"):
         rf.unlink(missing_ok=True)
         try:
@@ -622,8 +581,7 @@ def main():
         wait_until_idle(pane, a.timeout, label)
 
     pending.write_text(json.dumps({"pane": pane, "round": n, "max": a.max, "label": label,
-                                   "repo": repo, "task": task_line(summary),
-                                   "blobs": blobs_in_scope(repo, scope)}))
+                                   "repo": repo, "blobs": blobs_in_scope(repo, scope)}))
     msg = f"Review request: read {req} and follow it. Write the verdict to {ver}."
     started = time.time()
     p = run("herdr", "agent", "prompt", pane, msg, "--wait",

@@ -67,7 +67,7 @@ d = Path(tmp) / "pane"; d.mkdir(exist_ok=True)
 st = {"round": d / "round", "pending": d / "pending.json",
       "request": d / "request.md", "verdict": d / "verdict.md"}
 st["pending"].write_text(json.dumps({"pane": "p1", "round": 1, "max": 4, "label": "t", "repo": repo,
-                                     "task": "test", "blobs": m.blobs_in_scope(repo, scope)}))
+                                     "blobs": m.blobs_in_scope(repo, scope)}))
 if edit != "-":
     with open(Path(repo) / edit, "a") as f:
         f.write("edited during the review\n")
